@@ -95,3 +95,5 @@ fieldset { border: 1px solid #ffffff30; border-radius: 12px; display: grid; gap:
 .mt .win { color: #8ee08a; } .mt s { opacity: .55; } .mt.wait { background: #ffffff10; font-style: italic; }
 .champ { text-align: center; font-size: 18px; padding: 16px; border-radius: 14px; background: linear-gradient(#3a2d08, #1c1604); border: 1px solid var(--gold); }
 .champ b { font-size: 30px; color: var(--gold); } .cp-foot { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+
+.mt .mini { margin-left: 8px; pointer-events: auto; }

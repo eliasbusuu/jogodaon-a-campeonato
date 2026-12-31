@@ -76,3 +76,6 @@ Menu → **CAMPEONATO**. O organizador cria o campeonato (nome opcional, nº **p
 
 ## Planos de fundo
 `img/fundo-desktop.jpg` (horizontal) e `img/fundo-mobile.jpg` (vertical) na tela inicial; a escolha é automática por proporção/largura e acompanha a rotação. A opacidade da camada escura é ajustada **separadamente** no topo do bloco final de `style.css`: `--overlay-desktop` e `--overlay-mobile`.
+
+## Assistir partidas
+Na chave do campeonato, quem não está jogando agora (aguardando a próxima fase ou eliminado) vê o botão **👁 ASSISTIR** nas partidas em andamento. O espectador só vê, não joga. Ao terminar a partida aparece o vencedor; o botão **VOLTAR À CHAVE** sai da transmissão. Se a sua vez chegar, a sua partida abre automaticamente.

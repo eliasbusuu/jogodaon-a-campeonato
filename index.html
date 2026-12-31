@@ -6,22 +6,15 @@
 <meta name="theme-color" content="#0b2417">
 <title>Jogo da Onça 3D</title>
 <link rel="stylesheet" href="style.css">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
-</script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="vendor/peerjs.min.js"></script>
 </head>
 <body>
 <div id="fail" style="display:none;position:fixed;z-index:99;left:8px;right:8px;top:8px;background:#a8321a;color:#fff;padding:12px;border-radius:10px;font:14px system-ui"></div>
 <script>
 window.__onca_fail = function (m) { var f = document.getElementById('fail'); f.style.display = 'block'; f.textContent = m; };
-if (location.protocol === 'file:') window.__onca_fail('Você abriu o arquivo direto do computador. Abra pelo link do GitHub Pages (https://...github.io/...) ou use um servidor local (python -m http.server).');
 window.addEventListener('error', function (e) { if (!window.__onca_ready) window.__onca_fail('Erro: ' + (e.message || 'falha ao carregar um arquivo do jogo') + (e.filename ? ' (' + e.filename.split('/').pop() + ')' : '')); });
 window.addEventListener('unhandledrejection', function (e) { window.__onca_fail('Erro: ' + (e.reason && e.reason.message || e.reason)); });
-setTimeout(function () { if (!window.__onca_ready) window.__onca_fail('O jogo não carregou. Atualize a página (Ctrl+F5). Se persistir, use um navegador atualizado (Chrome, Edge, Firefox ou Safari 16.4+).'); }, 5000);
+setTimeout(function () { if (!window.__onca_ready) window.__onca_fail('O jogo não carregou. Atualize a página (Ctrl+F5). Se persistir, use um navegador atualizado (Chrome, Edge, Firefox ou Safari 16.4+).'); }, 20000);
 </script>
 
 <!-- TELA INICIAL -->
@@ -156,6 +149,6 @@ setTimeout(function () { if (!window.__onca_ready) window.__onca_fail('O jogo n�
   <button class="btn ghost danger hidden" id="btn-closeroom">ENCERRAR SALA</button>
 </div></div>
 
-<script type="module" src="game.js"></script>
+<script src="app.js" defer></script>
 </body>
 </html>

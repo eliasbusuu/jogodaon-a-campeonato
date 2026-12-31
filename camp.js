@@ -2,6 +2,7 @@
 // Reaproveita a partida existente (startGame do game.js): este módulo só gerencia inscrições, chave e resultados.
 import { Hub } from './hub.js';
 import * as TN from './tournament.js';
+import { PEER_OPTS } from './ice.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,7 +33,7 @@ const out = (pid, msg) => {
 function csend(d) { if (role === 'hub') { if (myPid) setTimeout(() => hub && hub.msg(myPid, d), 0); } else try { cc && cc.open && cc.send(d); } catch (e) {} }
 
 function hubStart(saved) {
-  peer = new Peer(PFX + code.toLowerCase());
+  peer = new Peer(PFX + code.toLowerCase(), PEER_OPTS);
   peer.on('open', () => {
     hubAttempts = 0;
     const T = saved || TN.create($('cp-name').value, Number($('cp-n').value));
@@ -68,7 +69,7 @@ function hubStart(saved) {
 
 function join(c, name, resumed) {
   code = c; myName = name; role = 'client'; closed = false; joined = false; tries = 0;
-  peer = new Peer();
+  peer = new Peer(undefined, PEER_OPTS);
   peer.on('open', dial);
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
   peer.on('error', (e) => {
@@ -114,6 +115,9 @@ function cmsg(d) {
     case 'cd': K.setBanner(`⏳ ${d.who} está desconectado. Tempo para reconectar: ${Math.ceil(d.left / 1000)}s`); break;
     case 'cdoff': K.setBanner(''); break;
     case 'result': showResult(d); break;
+    case 'wmatch': startWatch(d); break;
+    case 'wstate': { const g = K.getG(); if (g && g.watch && g.matchId === d.id) K.setState(d.state); break; }
+    case 'wend': showWatchEnd(d); break;
     case 'err': if (!joined) fail(d.msg); break;
   }
 }
@@ -123,6 +127,18 @@ function startMatch(d) {
   if (g && g.mode === 'camp' && g.matchId === d.id) { K.setBanner(''); K.setState(d.state); return; }
   $('camp').classList.add('hidden'); K.setBanner('');
   K.startGame({ mode: 'camp', matchId: d.id, mySide: d.side, names: d.names, state: d.state, code: '' });
+}
+function startWatch(d) {
+  if (resOpen) return;
+  $('camp').classList.add('hidden'); K.setBanner('');
+  K.startGame({ mode: 'camp', watch: true, matchId: d.id, mySide: null, names: d.names, state: d.state, code: '' });
+}
+function showWatchEnd(d) {
+  const g = K.getG(); if (!g || !g.watch || g.matchId !== d.id) return;
+  const p = view && view.players.find((x) => x.id === d.w);
+  K.setBanner(''); resOpen = true; $('cr-t').textContent = 'Partida encerrada';
+  $('cr-s').textContent = `${p ? p.name : '?'} venceu${HOW[d.how] || ''}.`;
+  setTimeout(() => $('m-camp-res').classList.remove('hidden'), d.how === 'normal' ? 1600 : 0);
 }
 function showResult(d) {
   const won = d.w === myPid, how = d.how || 'normal'; let [t, s] = (won ? MSG.win : MSG.lose)[how];
@@ -155,11 +171,13 @@ function render() {
     const ms = v.matches.filter((m) => m.round === r); if (!ms.length) continue;
     h += `<h4>${esc(ms[0].phase)}</h4>` + ms.map((m) => {
       const f = (id) => (m.w ? (m.w === id ? `<b class="win">✔ ${nm(id)}</b>` : `<s>${nm(id)}</s>`) : nm(id));
-      return `<div class="mt">${f(m.a)} <i>×</i> ${f(m.b)}<small>${m.w ? HOW[m.how] : ' · em andamento'}</small></div>`;
+      return `<div class="mt">${f(m.a)} <i>×</i> ${f(m.b)}<small>${m.w ? HOW[m.how] : ' · em andamento'}</small>${m.live && !mine ? `<button class="mini" data-w="${m.id}">👁 ASSISTIR</button>` : ''}</div>`;
     }).join('');
     if (r === v.round && v.waiting.length && v.status === 'play') h += `<div class="mt wait">Aguardando: ${v.waiting.map(nm).join(', ')}</div>`;
   }
+  const brEl = $('cp-br');
   $('cp-br').innerHTML = h || '<small>A chave aparece quando o campeonato começa.</small>';
+  brEl.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => csend({ t: 'watch', id: b.dataset.w })));
   $('cp-hist').innerHTML = v.hist.length ? v.hist.map((x) => `<div class="mt">${esc(x.phase)}: <b>${nm(x.w)}</b> venceu ${nm(x.w === x.a ? x.b : x.a)}<small>${x.how === 'normal' ? ' · vitória normal' : x.how === 'forfeit' ? ' · vitória por desistência' : ' · vitória por ausência / tempo limite'}</small></div>`).join('') : '<small>Nenhum confronto disputado ainda.</small>';
   $('cp-exit').classList.toggle('hidden', v.status === 'done'); $('cp-newc').classList.toggle('hidden', v.status !== 'done');
 }
@@ -219,4 +237,6 @@ export const Camp = {
   },
   sendMove: (id, move) => csend({ t: 'move', id, move }),
   forfeit: (id) => csend({ t: 'forfeit', id }),
+  unwatch: () => csend({ t: 'unwatch' }),
+  back: () => goCamp(),
 };

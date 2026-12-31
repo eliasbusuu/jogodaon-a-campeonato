@@ -148,7 +148,7 @@ const setMsg = (t) => { $('hud-msg').textContent = t; };
 function invalid() { Sound.play('invalid'); }
 
 function handlePick({ idx, pid }) {
-  if (!G || !myTurn()) { if (G && !G.state.winner) { setMsg('Vez do adversário.'); invalid(); } return; }
+  if (!G || !myTurn()) { if (G && !G.state.winner && !G.watch) { setMsg('Vez do adversário.'); invalid(); } return; }
   const s = G.state;
   if (idx === undefined) { idx = pieces.idxOf(pid); if (idx < 0) return invalid(); }
   const moves = R.legalMoves(s);
@@ -185,7 +185,7 @@ function setState(ns) {
   if (ev.captured) { Sound.play('capture'); setMsg('Captura realizada!'); }
   else if (ev.moved) { Sound.play('move'); }
   updateHUD(); refresh();
-  if (ns.winner && !prev.winner) {
+  if (ns.winner && !prev.winner && !G.watch) {
     const won = ns.winner === G.mySide;
     G.score[won ? 'me' : 'opp']++; store.set(scoreKey(), G.score); updateHUD();
     setTimeout(() => Sound.play(won ? 'win' : 'lose'), 600);
@@ -220,13 +220,14 @@ function refresh() {
 
 function updateHUD() {
   const s = G.state, you = (side) => (side === G.mySide ? ' (você)' : '');
+  $('btn-leave').textContent = G.watch ? 'VOLTAR À CHAVE' : 'SAIR DA PARTIDA';
   $('hud-j-name').textContent = '🐆 ' + G.names.j + you('j');
   $('hud-d-name').textContent = '🐕 ' + G.names.d + you('d');
   $('hud-j-info').textContent = `Capturas: ${s.captures} / ${R.WIN_CAPTURES}`;
   const inHand = R.inHand(s), alive = R.DOGS - s.captures;
   $('hud-d-info').textContent = `Restantes: ${alive}` + (inHand ? ` · a colocar: ${inHand}` : '');
   const opp = G.mySide === 'j' ? 'd' : 'j';
-  $('hud-score').textContent = `Placar: ${G.names[G.mySide]} ${G.score.me} × ${G.score.opp} ${G.names[opp]}`;
+  $('hud-score').textContent = G.watch ? '👁 Assistindo ao vivo' : `Placar: ${G.names[G.mySide]} ${G.score.me} × ${G.score.opp} ${G.names[opp]}`;
   $('card-j').classList.toggle('active', !s.winner && s.turn === 'j');
   $('card-d').classList.toggle('active', !s.winner && s.turn === 'd');
   $('btn-endchain').classList.toggle('hidden', !(myTurn() && s.chain !== null));
@@ -238,7 +239,7 @@ function updateHUD() {
     else if (s.turn === 'd' && inHand) setMsg('Escolha uma posição vazia para colocar um cachorro.');
     else if (!$('hud-msg').textContent.startsWith('Captura')) setMsg('Escolha uma peça.');
   } else {
-    $('hud-turn').textContent = 'Vez do adversário.';
+    $('hud-turn').textContent = G.watch ? 'Vez: ' + (s.turn === 'j' ? G.names.j : G.names.d) : 'Vez do adversário.';
     if (!$('hud-msg').textContent.startsWith('Captura')) setMsg(G.mode === 'ai' ? 'O computador está pensando…' : 'Aguardando a jogada…');
   }
 }
@@ -246,6 +247,7 @@ function updateHUD() {
 $('btn-endchain').onclick = () => { if (myTurn()) submit({ t: 'end' }); };
 $('btn-cam').onclick = () => board && board.resetCamera();
 $('btn-leave').onclick = () => {
+  if (G && G.mode === 'camp' && G.watch) { Camp.unwatch(); Camp.back(); return; }
   if (G && G.mode === 'camp') { if (confirm('Desistir da partida? Você será eliminado do campeonato e seu adversário avança.')) Camp.forfeit(G.matchId); return; }
   if (!confirm('Sair da partida?')) return;
   if (G && G.mode === 'online') MP.leave(true);
